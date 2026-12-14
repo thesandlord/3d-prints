@@ -1,0 +1,20 @@
+{
+  "title": "Bubble blaster",
+  "hud": "The plate snaps on with the stock clips. The rings are notched so the film hangs on. The cup is the dip well.",
+  "camera": {"yaw": 0.9, "pitch": 0.38, "dist": 480, "center": [0, 42, 0]},
+  "groups": {
+    "dip": "dip_",
+    "print": "print_"
+  },
+  "defaultGroup": "dip",
+  "colors": {
+    "faceplate": [0.58, 0.32, 0.78],
+    "cup": [0.72, 0.84, 0.28]
+  },
+  "views": {
+    "dip": {"yaw": 1.05, "pitch": 0.34, "dist": 460, "center": [0, 48, 0]},
+    "mouth": {"yaw": 0.65, "pitch": -0.18, "dist": 280, "center": [0, 76, 0]},
+    "plate": {"yaw": 1.15, "pitch": 0.08, "dist": 200, "center": [0, 78, 8]},
+    "print": {"yaw": 0.85, "pitch": 0.48, "dist": 560, "center": [0, 20, 0]}
+  }
+}
