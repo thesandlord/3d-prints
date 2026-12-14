@@ -1,6 +1,6 @@
 {
   "title": "Screen holder",
-  "hud": "One is a single print. Two slides together from the left. Power leaves the right side. Board sizes are placeholders.",
+  "hud": "One is a single print. Two slides together from the left. The Pi is a 3+. Power and HDMI leave the right. USB leaves the back.",
   "tilt": 0,
   "camera": {"yaw": -2.6, "pitch": 0.36, "dist": 780},
   "groups": {
@@ -23,6 +23,6 @@
     "two": {"yaw": -2.5, "pitch": 0.32, "dist": 820},
     "side": {"yaw": -1.55, "pitch": 0.16, "dist": 900},
     "back": {"yaw": 0.55, "pitch": 0.48, "dist": 700},
-    "pockets": {"yaw": 0.35, "pitch": 0.7, "dist": 340, "center": [-10, 30, 130]}
+    "pockets": {"yaw": 0.4, "pitch": 0.72, "dist": 420, "center": [-8, 28, 155]}
   }
 }

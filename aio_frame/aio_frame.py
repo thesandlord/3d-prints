@@ -22,11 +22,14 @@ import cadquery as cq
 PW, PH, PT = 359.5, 223.8, 6.0
 TILT = 12.0
 
-# Pockets are provisional.
-# A Pi 4/5 PCB is 85 x 56. Power and both HDMI sockets are on a short edge.
-# That edge faces the viewer's right, so 85 runs across the stand and 56 runs
-# front to back. The controller placeholder uses the same orientation.
-PI_X, PI_Z = 85.0, 56.0
+# Pockets are provisional except the Pi, which is a 3 Model B+.
+# Official outline 85 x 56. Power, full-size HDMI, and the audio jack share
+# one long edge. That edge faces the viewer's right, so the board is 56 mm
+# across the stand and 85 mm front to back. USB and Ethernet are on the short
+# edge at the audio end, which faces the back of the shelf. The microSD slot
+# is on the underside at the other short edge, toward the screen.
+# The controller placeholder keeps its power edge on the right.
+PI_X, PI_Z = 56.0, 85.0
 CTRL_X, CTRL_Z = 120.0, 48.0
 CLEAR = 0.8                 # pocket outline is this much larger than the PCB
 
@@ -150,35 +153,64 @@ def panel_box():
     return extrude_ut(0, PH, 0, PT, -PW / 2, PW / 2)
 
 
-def pocket_walls(x_in1, z0, z1):
-    """Three tall walls and a low wall on the power side (-X). Left wall has a cable gap."""
+def pocket_walls(x_in1, z0, z1, low_back=False, front_gap=0.0, left_gap=16.0):
+    """Walls around a pocket. The power side (-X) is always low.
+
+    low_back drops the rear wall so plugs on that edge clear it.
+    front_gap opens the screen-side wall. left_gap opens the far wall.
+    """
     y0, y1 = BASE_T, BASE_T + WALL_H
-    gap = 16.0
-    zc = (z0 + z1) / 2
-    parts = [
-        world_box(X_IN0 - RIGHT_LIP, X_IN0, BASE_T, BASE_T + RIGHT_H, z0, z1),
-        world_box(x_in1, x_in1 + WALL, y0, y1, z0, zc - gap / 2),
-        world_box(x_in1, x_in1 + WALL, y0, y1, zc + gap / 2, z1),
-        world_box(X_IN0 - RIGHT_LIP, x_in1 + WALL, y0, y1, z0 - WALL, z0),
-        world_box(X_IN0 - RIGHT_LIP, x_in1 + WALL, y0, y1, z1, z1 + WALL),
-    ]
+    y_low = BASE_T + RIGHT_H
+    parts = [world_box(X_IN0 - RIGHT_LIP, X_IN0, BASE_T, y_low, z0, z1)]
+    if left_gap > 0:
+        zc = (z0 + z1) / 2
+        parts.append(world_box(x_in1, x_in1 + WALL, y0, y1, z0, zc - left_gap / 2))
+        parts.append(world_box(x_in1, x_in1 + WALL, y0, y1, zc + left_gap / 2, z1))
+    else:
+        parts.append(world_box(x_in1, x_in1 + WALL, y0, y1, z0, z1))
+    if front_gap > 0:
+        xc = (X_IN0 + x_in1) / 2
+        parts.append(world_box(X_IN0 - RIGHT_LIP, xc - front_gap / 2, y0, y1, z0 - WALL, z0))
+        parts.append(world_box(xc + front_gap / 2, x_in1 + WALL, y0, y1, z0 - WALL, z0))
+    else:
+        parts.append(world_box(X_IN0 - RIGHT_LIP, x_in1 + WALL, y0, y1, z0 - WALL, z0))
+    y_back = y_low if low_back else y1
+    parts.append(world_box(X_IN0 - RIGHT_LIP, x_in1 + WALL, BASE_T, y_back, z1, z1 + WALL))
     return parts
 
 
-def recess_box(x_in1, z0, z1):
-    return world_box(X_IN0 + RIM, x_in1 - RIM, BASE_T - RECESS, BASE_T + 0.2,
+def recess_box(x_in1, z0, z1, depth=RECESS):
+    return world_box(X_IN0 + RIM, x_in1 - RIM, BASE_T - depth, BASE_T + 0.2,
                      z0 + RIM, z1 - RIM)
 
 
-def board_meshes(x_len, z0, z1):
-    """A slab in the pocket and a port block leaving over the low right wall."""
+def _pcb(x_len, z0, z1):
     x1 = X_IN0 + x_len + CLEAR
+    return world_box(X_IN0 + 0.3, x1 - 0.3, BASE_T + 0.25, BASE_T + 1.9, z0 + 0.3, z1 - 0.3)
+
+
+def _right_plug(z_center, z_span, reach):
+    """A plug hanging over the low right wall. z_center is measured from the pocket's front."""
+    return world_box(X_IN0 - RIGHT_LIP - reach, X_IN0 - 0.4,
+                     BASE_T + RIGHT_H + 0.6, BASE_T + 14,
+                     z_center - z_span / 2, z_center + z_span / 2)
+
+
+def controller_meshes(z0, z1):
+    x1 = X_IN0 + CTRL_X + CLEAR
     zc = (z0 + z1) / 2
-    pcb = world_box(X_IN0 + 0.3, x1 - 0.3, BASE_T + 0.25, BASE_T + 1.9, z0 + 0.3, z1 - 0.3)
-    port = world_box(X_IN0 - RIGHT_LIP - 10, X_IN0 - 0.4,
-                     BASE_T + RIGHT_H + 0.6, BASE_T + 12,
-                     zc - 14, zc + 14)
-    return pcb, port
+    port = _right_plug(zc, 22, 12)
+    return _pcb(CTRL_X, z0, z1), port
+
+
+def pi_meshes(z0, z1):
+    """Pi 3B+ plugs. Centres are millimetres along the port edge from the screen end."""
+    x1 = X_IN0 + PI_X + CLEAR
+    power = _right_plug(z0 + 10.6, 12, 10)
+    hdmi = _right_plug(z0 + 32.0, 20, 16)
+    usb = world_box(X_IN0 + 2, x1 - 2, BASE_T + RIGHT_H + 0.6, BASE_T + 16,
+                    z1 - 1.0, z1 + WALL + 14)
+    return _pcb(PI_X, z0, z1), power, hdmi, usb
 
 
 def build():
@@ -231,14 +263,16 @@ def build():
 
     base = world_box(X0, X1, 0, BASE_T, z_lip, z_heel)
     walls = pocket_walls(X_IN0 + CTRL_X + CLEAR, z_ctrl0, z_ctrl1)
-    walls += pocket_walls(X_IN0 + PI_X + CLEAR, z_pi0, z_pi1)
+    walls += pocket_walls(X_IN0 + PI_X + CLEAR, z_pi0, z_pi1,
+                          low_back=True, front_gap=16.0, left_gap=0.0)
     base_raw = fuse([base, *walls], "base")
 
     slot = extrude_ut(3, 18, T_PLATE0 - 0.2, T_PLATE1 + 0.4, -16, 16)
     tunnel = world_box(-12, 12, BASE_T + 2.5, BASE_T + 14, z_root - 1, z_ctrl0 + 1.0)
     recesses = [
         recess_box(X_IN0 + CTRL_X + CLEAR, z_ctrl0, z_ctrl1),
-        recess_box(X_IN0 + PI_X + CLEAR, z_pi0, z_pi1),
+        # The microSD holder hangs under the Pi 3B+.
+        recess_box(X_IN0 + PI_X + CLEAR, z_pi0, z_pi1, depth=2.5),
     ]
 
     zc = z_root + 18.0
@@ -265,9 +299,12 @@ def build():
     for cut in recesses:
         two_base = two_base.cut(cut)
 
-    ctrl, ctrl_port = board_meshes(CTRL_X, z_ctrl0, z_ctrl1)
-    pi, pi_port = board_meshes(PI_X, z_pi0, z_pi1)
-    boards = {"ctrl": ctrl, "ctrl_port": ctrl_port, "pi": pi, "pi_port": pi_port}
+    ctrl, ctrl_port = controller_meshes(z_ctrl0, z_ctrl1)
+    pi, pi_power, pi_hdmi, pi_usb = pi_meshes(z_pi0, z_pi1)
+    boards = {
+        "ctrl": ctrl, "ctrl_port": ctrl_port, "pi": pi,
+        "pi_port": pi_power, "pi_port_2": pi_hdmi, "pi_port_3": pi_usb,
+    }
     layout = {
         "z_root": z_root, "z_ctrl0": z_ctrl0, "z_ctrl1": z_ctrl1,
         "z_pi0": z_pi0, "z_pi1": z_pi1, "z_heel": z_heel, "z_lip": z_lip,
@@ -315,6 +352,11 @@ def _check(one, cradle, base, layout):
     _expect(not _inside(one, (0, BASE_T + 6, layout["z_root"] + 4)), "ribbon tunnel missing")
     _expect(not _inside(one, (X_IN0 - RIGHT_LIP / 2, BASE_T + RIGHT_H + 2, pcz)),
             "power side wall is too tall")
+    pix = X_IN0 + (PI_X + CLEAR) / 2
+    _expect(not _inside(one, (pix, BASE_T + RIGHT_H + 2, layout["z_pi1"] + WALL / 2)),
+            "pi usb wall is too tall")
+    _expect(not _inside(one, (X_IN0 - RIGHT_LIP / 2, BASE_T + RIGHT_H + 2, layout["z_pi0"] + 32)),
+            "pi hdmi wall is too tall")
 
     # Open the glass 18 degrees toward the viewer. The ledge still holds the
     # bottom edge, and the glass is clear of the hooks.
@@ -370,7 +412,7 @@ def write_outputs():
         "two_base": base,
         "two_panel": panel,
     }
-    for key in ("ctrl", "ctrl_port", "pi", "pi_port"):
+    for key in boards:
         preview["one_" + key] = boards[key]
         preview["two_" + key] = boards[key]
     written = set()
