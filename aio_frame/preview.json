@@ -1,17 +1,28 @@
 {
-  "title": "Open frame",
-  "hud": "Drag to orbit. Scroll to zoom. The dark slab is the panel. The two bars on the feet are the rails.",
-  "tilt": 12,
-  "camera": {"yaw": 0.7, "pitch": 0.38, "dist": 780},
+  "title": "Screen holder",
+  "hud": "One is a single print. Two slides together from the left. Power leaves the right side. Board sizes are placeholders.",
+  "tilt": 0,
+  "camera": {"yaw": -2.6, "pitch": 0.36, "dist": 780},
+  "groups": {
+    "one": "one_",
+    "two": "two_"
+  },
+  "defaultGroup": "one",
   "colors": {
-    "side_frame": [0.878, 0.482, 0.224],
-    "bottom_rail": [0.36, 0.62, 0.58],
-    "panel": [0.12, 0.12, 0.13]
+    "stand": [0.878, 0.482, 0.224],
+    "cradle": [0.878, 0.482, 0.224],
+    "base": [0.45, 0.32, 0.22],
+    "panel": [0.12, 0.12, 0.13],
+    "pi": [0.55, 0.16, 0.28],
+    "pi_port": [0.32, 0.32, 0.34],
+    "ctrl": [0.29, 0.45, 0.62],
+    "ctrl_port": [0.32, 0.32, 0.34]
   },
   "views": {
-    "front": {"yaw": 2.55, "pitch": 0.32, "dist": 860},
-    "back": {"yaw": 0.45, "pitch": 0.48, "dist": 740},
-    "side": {"yaw": -1.35, "pitch": 0.16, "dist": 900},
-    "rails": {"yaw": 0.6, "pitch": 0.2, "dist": 460, "center": [0, -95, 75]}
+    "one": {"yaw": -2.6, "pitch": 0.34, "dist": 820},
+    "two": {"yaw": -2.5, "pitch": 0.32, "dist": 820},
+    "side": {"yaw": -1.55, "pitch": 0.16, "dist": 900},
+    "back": {"yaw": 0.55, "pitch": 0.48, "dist": 700},
+    "pockets": {"yaw": 0.35, "pitch": 0.7, "dist": 340, "center": [-10, 30, 130]}
   }
 }

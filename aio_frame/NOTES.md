@@ -1,41 +1,48 @@
-# Open-frame stand — 15.6" panel + LCD driver board + any SBC
+# Screen holder — panel, controller, Pi
 
-Two plain side frames hold the panel. Two bottom rails press onto the feet. Boards
-screw down onto the rails. The frames have no crossbar brackets.
+A solid upright holds the panel. A solid base holds the two boards. The panel
+overhangs both sides. The upright matches the panel height.
 
-The rail is 238 mm long, inside the 359.5 mm panel, so it cannot hold the frames apart
-or stop the screen from seating.
+The glass goes in bottom edge first, then tilts up under two hooks. Each board
+drops into an open pocket. Power leaves the right side as you face the screen.
 
-## Measure first
+`one` is that shape in a single print. `two` is the same shape split: the
+cradle slides into the base from the left on a dovetail, and stops flush at
+the right.
+
+## Sizes still waiting on calipers
+
 Edit the PARAMETERS at the top of `aio_frame.py` and run
 `/tmp/cqenv/bin/python aio_frame.py`.
-- `PW, PH, PT`: panel outer width × height × thickness. Nominal 359.5 × 223.8 × 6.0.
-- `FRAME_X`: side frames at ±110 mm. The rails are sized to that spacing.
-- `RAIL_LEN`: 238 mm. Keep it under the panel width.
-- `RAIL_B`: where the preview places the two rails, in millimetres back along the foot.
 
-## Parts
-| File | Qty | Prints as |
+- `PW, PH, PT`: panel width, height, thickness. Still the old estimate, 359.5 × 223.8 × 6.0. Height is the one that changes the upright.
+- `PI_X, PI_Z`: Pi PCB, 85 × 56, power edge toward the right. Confirm the board.
+- `CTRL_X, CTRL_Z`: controller placeholder, 120 × 48, same orientation. Replace with the real outline.
+- `CLEAR`: 0.8 mm. The pocket outline is this much larger than the PCB.
+
+## Print
+
+| File | What it is | On the bed |
 |---|---|---|
-| `side_frame.stl` | 2 | Flat, 229 × 196 × 12 mm. One per plate. |
-| `bottom_rail.stl` | 2 | Flat, 238 × 18 × 15 mm. Both fit on one plate. |
+| `one_stand.stl` | Upright and base in one piece | 128 × 200 mm, 242 mm tall |
+| `two_cradle.stl` | Upright, hooks, brace, dovetail | 71 × 238 mm, 128 mm tall |
+| `two_base.stl` | Base, pockets, dovetail slot | 128 × 198 mm, 22 mm tall |
 
-PLA, 0.2 mm layers, 3 walls, 15% infill. Print the rail with the flat face on the bed and
-the socket walls pointing up.
+All three fit a 256 × 256 mm plate. PLA, 0.2 mm layers, 4 walls, 20% infill.
+The one-piece print stands the upright up, so its layers run across the brace.
+The cradle prints on its side, so its layers run the height of the upright.
 
 ## Assembly
-1. Stand both frames up, panel slots facing each other, feet pointing back. The screen
-   slides in from the side, toward the front lips. A strip of foam tape in the slots
-   keeps it from rattling.
-2. Press a rail down onto the bottom bar of both feet. The mouth is wider than the
-   foot, and the ribs tighten as the flat underside lands on the bar. Do the same with
-   the second rail.
-3. Slide the rails along the feet to the spacing the boards need. Keep them on the flat
-   run of the foot, forward of the heel. The preview shows them 55 mm apart.
-4. Screw the boards down through the holes. The holes are 3.4 mm, on an 8 mm grid, two
-   rows staggered by 4 mm. Use an M3 screw from above and a nut under the rail. An
-   M3×16 clears a 1.6 mm board plus the 8 mm bar.
+
+1. One piece: hook the glass and drop the boards in.
+2. Two pieces: slide the cradle into the base from the left until it stops.
+3. Set the bottom edge of the glass behind the front lip, then tilt the glass up under the hooks.
+4. Drop the controller into the pocket nearer the glass, and the Pi into the one behind it. Both power edges face right. The video lead loops off that side. The ribbon passes through the slot in the upright.
+
+Pockets are open on top. The right wall is low so plugs clear it. The left wall of each pocket has a gap for a cable.
 
 ## Not verified
-- No test print of this socket yet.
-- Panel dimensions are still estimates.
+
+- No test print yet.
+- Panel height and both board outlines are still estimates.
+- The controller pocket assumes the power jack is on a short edge. If it is on a long edge, the pocket turns.
