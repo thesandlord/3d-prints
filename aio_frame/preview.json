@@ -1,17 +1,36 @@
 {
-  "title": "Open frame",
-  "hud": "Drag to orbit. Scroll to zoom. The dark slab is the panel. The two bars on the feet are the rails.",
-  "tilt": 12,
-  "camera": {"yaw": 0.7, "pitch": 0.38, "dist": 780},
+  "title": "Screen holder",
+  "hud": "The controller stands in the spine. The Pi lies on the base. Same color means the same kind of port. Both tall prints lie on their side, so nothing needs supports.",
+  "tilt": 0,
+  "camera": {"yaw": -2.6, "pitch": 0.36, "dist": 720},
+  "groups": {
+    "one": "one_",
+    "two": "two_"
+  },
+  "defaultGroup": "one",
   "colors": {
-    "side_frame": [0.878, 0.482, 0.224],
-    "bottom_rail": [0.36, 0.62, 0.58],
-    "panel": [0.12, 0.12, 0.13]
+    "stand": [0.878, 0.482, 0.224],
+    "cradle": [0.878, 0.482, 0.224],
+    "base": [0.45, 0.32, 0.22],
+    "panel": [0.12, 0.12, 0.13],
+    "pi": [0.55, 0.16, 0.28],
+    "ctrl": [0.29, 0.45, 0.62],
+    "keys": [0.90, 0.88, 0.80],
+    "pi_power": [0.93, 0.78, 0.18],
+    "ctrl_power": [0.93, 0.78, 0.18],
+    "pi_hdmi": [0.20, 0.62, 0.32],
+    "ctrl_hdmi": [0.20, 0.62, 0.32],
+    "ctrl_dvi": [0.78, 0.24, 0.20],
+    "ctrl_vga": [0.28, 0.46, 0.86],
+    "pi_audio": [0.75, 0.75, 0.76],
+    "ctrl_audio": [0.75, 0.75, 0.76],
+    "pi_usb": [0.55, 0.36, 0.76]
   },
   "views": {
-    "front": {"yaw": 2.55, "pitch": 0.32, "dist": 860},
-    "back": {"yaw": 0.45, "pitch": 0.48, "dist": 740},
-    "side": {"yaw": -1.35, "pitch": 0.16, "dist": 900},
-    "rails": {"yaw": 0.6, "pitch": 0.2, "dist": 460, "center": [0, -95, 75]}
+    "one": {"yaw": -2.6, "pitch": 0.34, "dist": 760},
+    "two": {"yaw": -2.5, "pitch": 0.32, "dist": 760},
+    "side": {"yaw": -1.55, "pitch": 0.16, "dist": 820},
+    "back": {"yaw": 0.55, "pitch": 0.42, "dist": 680},
+    "pockets": {"yaw": 0.35, "pitch": 0.55, "dist": 480, "center": [-10, 70, 40]}
   }
 }
