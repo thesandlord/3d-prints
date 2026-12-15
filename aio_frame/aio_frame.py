@@ -1,10 +1,11 @@
 """
 Screen holder for a 15.6" panel, an LCD controller, and a Pi.
 
-One solid upright and one solid base. The panel is taller than the stand is
-wide: the glass overhangs on both sides, and the upright matches the panel
-height. Bottom edge in, then tilt the glass up under two hooks. The boards
-drop into open pockets. Power leaves the viewer's right.
+One solid upright and one solid base. The glass overhangs both sides. The
+Pi lies in a pocket on the base. The controller stands against the spine,
+on a ledge that follows the glass. Both tall prints lie on their side, so
+that ledge is in the layer and needs no supports. Power leaves the viewer's
+right.
 
 `one_stand` is that shape as a single print. `two_cradle` and `two_base`
 are the same shape split so the cradle slides into the base from the left.
@@ -18,20 +19,23 @@ import os
 import cadquery as cq
 
 # --------------------------------------------------------------- PARAMETERS
-# Panel outline is still the old estimate. Replace it when the calipers arrive.
-PW, PH, PT = 359.5, 223.8, 6.0
+# Measured glass: 14.125 in wide, 8.25 in tall. The slot is 6 mm, a little
+# deeper than the 5.7 mm panel, which is how the first print fit.
+PW = 14.125 * 25.4
+PH = 8.25 * 25.4
+PT = 6.0
 TILT = 12.0
 
-# Pockets are provisional except the Pi, which is a 3 Model B+.
-# Official outline 85 x 56. Power, full-size HDMI, and the audio jack share
-# one long edge. That edge faces the viewer's right, so the board is 56 mm
-# across the stand and 85 mm front to back. USB and Ethernet are on the short
-# edge at the audio end, which faces the back of the shelf. The microSD slot
-# is on the underside at the other short edge, toward the screen.
-# The controller placeholder keeps its power edge on the right.
+# Pi Model B+. Same 85 x 56 outline as the later B+ boards. Power, HDMI, and
+# the audio jack share one long edge, facing the viewer's right, so the board
+# is 56 mm across and 85 mm front to back. USB and Ethernet face the back.
+# The controller is 140 x 60, already rounded up. Its port edge is the long
+# one, so it stands in the spine: 60 mm across, 140 mm up the glass.
 PI_X, PI_Z = 56.0, 85.0
-CTRL_X, CTRL_Z = 120.0, 48.0
+CTRL_ACROSS, CTRL_ALONG = 60.0, 140.0
+CTRL_U0 = 58.0              # where the controller starts, up the glass
 CLEAR = 0.8                 # pocket outline is this much larger than the PCB
+BTN_L, BTN_W = 86.0, 22.0   # button-strip slot, a guess from the photo
 
 GAP = 0.80                  # air behind the glass, before the back plate
 SEAT = 0.40                 # air under the glass
@@ -62,7 +66,7 @@ YB = BASE_T + RAISE
 ZB = FRONT_LIP * CT
 T_PLATE0 = PT + GAP
 T_PLATE1 = PT + GAP + BACK_T
-W = RIGHT_LIP + CTRL_X + CLEAR + WALL
+W = max(RIGHT_LIP + CTRL_ACROSS + CLEAR + WALL, BTN_L + 10.0)
 X0, X1 = -W / 2, W / 2
 X_IN0 = X0 + RIGHT_LIP
 
@@ -196,21 +200,38 @@ def _right_plug(z_center, z_span, reach):
                      z_center - z_span / 2, z_center + z_span / 2)
 
 
-def controller_meshes(z0, z1):
-    x1 = X_IN0 + CTRL_X + CLEAR
-    zc = (z0 + z1) / 2
-    port = _right_plug(zc, 22, 12)
-    return _pcb(CTRL_X, z0, z1), port
+def _spine_plug(u_center, u_span, reach):
+    """A plug on the controller's right edge. u_center is up the glass."""
+    return extrude_ut(u_center - u_span / 2, u_center + u_span / 2,
+                      T_PLATE1 + 1.2, T_PLATE1 + 10,
+                      X_IN0 - reach, X_IN0 - 0.6)
+
+
+def controller_meshes():
+    """Board against the spine, ports leaving the right edge, from the bottom up."""
+    board = extrude_ut(CTRL_U0 + 0.6, CTRL_U0 + CTRL_ALONG - 0.8,
+                       T_PLATE1 + 0.6, T_PLATE1 + 2.2,
+                       X_IN0 + 0.5, X_IN0 + CTRL_ACROSS + CLEAR - 0.6)
+    u = CTRL_U0
+    plugs = {
+        "ctrl_power": _spine_plug(u + 16, 12, 12),
+        "ctrl_vga": _spine_plug(u + 40, 16, 14),
+        "ctrl_dvi": _spine_plug(u + 66, 18, 16),
+        "ctrl_hdmi": _spine_plug(u + 94, 16, 16),
+        "ctrl_audio": _spine_plug(u + 118, 10, 10),
+    }
+    return board, plugs
 
 
 def pi_meshes(z0, z1):
-    """Pi 3B+ plugs. Centres are millimetres along the port edge from the screen end."""
+    """Model B+ plugs. Centres are millimetres along the port edge from the screen end."""
     x1 = X_IN0 + PI_X + CLEAR
     power = _right_plug(z0 + 10.6, 12, 10)
     hdmi = _right_plug(z0 + 32.0, 20, 16)
+    audio = _right_plug(z0 + 53.5, 10, 8)
     usb = world_box(X_IN0 + 2, x1 - 2, BASE_T + RIGHT_H + 0.6, BASE_T + 16,
                     z1 - 1.0, z1 + WALL + 14)
-    return _pcb(PI_X, z0, z1), power, hdmi, usb
+    return _pcb(PI_X, z0, z1), power, hdmi, audio, usb
 
 
 def build():
@@ -241,10 +262,11 @@ def build():
     ], X0 - 0.2, X1 + 0.2))
 
     # Bite 2 mm into the plate so the brace fuses, then run back along the base.
+    # The apex stays below the controller, which occupies the spine above it.
     t_bite = T_PLATE1 - 2.0
     u_low = (BASE_T - 1 - YB + t_bite * ST) / CT
     y_low, z_low = ut_yz(u_low, t_bite)
-    y_high, z_high = ut_yz(150, t_bite)
+    y_high, z_high = ut_yz(40, t_bite)
     _, z_root = ut_yz(u_low, T_PLATE1)
     gusset = extrude_yz([
         (y_low, z_low),
@@ -252,26 +274,52 @@ def build():
         (BASE_T - 1, z_root + GUSSET),
     ], X0, X1)
 
-    cradle_raw = fuse([plate, seat, lip, cap, gusset, *tongues], "cradle")
+    # Controller channel on the back of the spine. The ledge follows the glass,
+    # so the board sits flat on it. Both tall prints lie on their side, which
+    # puts this ledge in the layer instead of out in the air.
+    ctrl_x1 = X_IN0 + CTRL_ACROSS + CLEAR
+    u_top = CTRL_U0 + CTRL_ALONG
+    ledge = extrude_ut(CTRL_U0 - 8, CTRL_U0 + 0.2, T_PLATE1 - 3, T_PLATE1 + 14,
+                       X_IN0 - 0.6, ctrl_x1 + 0.4)
+    stop = extrude_ut(CTRL_U0 - 1, CTRL_U0 + 4.0, T_PLATE1 + 10.5, T_PLATE1 + 14.5,
+                      X_IN0 - 0.6, ctrl_x1 + 0.4)
+    cheek = extrude_ut(CTRL_U0 - 2, u_top - 1, T_PLATE1 - 2, T_PLATE1 + 7,
+                       ctrl_x1, ctrl_x1 + WALL)
+    # Lips sit behind the board, so it drops in from the top and cannot fall off the right.
+    tab = extrude_ut(CTRL_U0 - 2.0, CTRL_U0 + 8, T_PLATE1 + 3.6, T_PLATE1 + 7,
+                     X_IN0 - 3.0, X_IN0 + 1.6)
+    tab_stem = extrude_ut(u_top - 8, u_top + 1, T_PLATE1 - 2, T_PLATE1 + 7,
+                          X_IN0 - 3.0, X_IN0 + 0.2)
+    tab_top = extrude_ut(u_top - 8, u_top + 1, T_PLATE1 + 3.2, T_PLATE1 + 7,
+                         X_IN0 - 0.4, X_IN0 + 1.6)
 
-    z_ctrl0 = z_root + GUSSET + 8.0
-    z_ctrl1 = z_ctrl0 + CTRL_Z + CLEAR
-    z_pi0 = z_ctrl1 + WALL + 10.0 + WALL
+    cradle_raw = fuse(
+        [plate, seat, lip, cap, gusset, ledge, stop, cheek, tab, tab_stem, tab_top, *tongues],
+        "cradle")
+
+    z_pi0 = z_root + GUSSET + 8.0
     z_pi1 = z_pi0 + PI_Z + CLEAR
     z_heel = z_pi1 + WALL + 8.0
     _, z_lip = ut_yz(0, -FRONT_LIP)
+    # In front of the glass, so the buttons can be pressed while looking at the screen.
+    btn_z1 = -3.0
+    btn_z0 = btn_z1 - 18.0
+    btn_x0 = X0 + 4.0
+    btn_x1 = btn_x0 + BTN_L
 
     base = world_box(X0, X1, 0, BASE_T, z_lip, z_heel)
-    walls = pocket_walls(X_IN0 + CTRL_X + CLEAR, z_ctrl0, z_ctrl1)
-    walls += pocket_walls(X_IN0 + PI_X + CLEAR, z_pi0, z_pi1,
-                          low_back=True, front_gap=16.0, left_gap=0.0)
-    base_raw = fuse([base, *walls], "base")
+    # The button strip sits in the foot, in front of the glass, open on top.
+    foot = world_box(X0, X1, 0, BASE_T, btn_z0 - 2.5, z_lip + 0.8)
+    walls = pocket_walls(X_IN0 + PI_X + CLEAR, z_pi0, z_pi1,
+                         low_back=True, front_gap=16.0, left_gap=0.0)
+    base_raw = fuse([base, foot, *walls], "base")
 
-    slot = extrude_ut(3, 18, T_PLATE0 - 0.2, T_PLATE1 + 0.4, -16, 16)
-    tunnel = world_box(-12, 12, BASE_T + 2.5, BASE_T + 14, z_root - 1, z_ctrl0 + 1.0)
+    slot = extrude_ut(CTRL_U0 + 28, CTRL_U0 + 78, T_PLATE0 - 0.3, T_PLATE1 + 0.6,
+                      X_IN0 + 10, X_IN0 + 38)
+    btn_cut = world_box(btn_x0 + 1.6, btn_x1 - 1.6, BASE_T - 6.0, BASE_T + 0.4,
+                        btn_z0 + 1.6, btn_z1 - 1.6)
     recesses = [
-        recess_box(X_IN0 + CTRL_X + CLEAR, z_ctrl0, z_ctrl1),
-        # The microSD holder hangs under the Pi 3B+.
+        # The microSD holder hangs under the Pi.
         recess_box(X_IN0 + PI_X + CLEAR, z_pi0, z_pi1, depth=2.5),
     ]
 
@@ -287,28 +335,31 @@ def build():
         X0 + STOP + 0.45, X1 - 0.3)
 
     one = fuse([clip_y(cradle_raw, BASE_T - 0.6, 500), base_raw], "one")
-    for cut in (slot, tunnel, *chamfers, *recesses):
+    for cut in (slot, btn_cut, *chamfers, *recesses):
         one = one.cut(cut)
 
     two_cradle = clip_y(cradle_raw, BASE_T + 0.15, 500)
     two_cradle = fuse([two_cradle, tongue], "two cradle")
-    for cut in (slot, tunnel, *chamfers):
+    for cut in (slot, *chamfers):
         two_cradle = two_cradle.cut(cut)
 
-    two_base = base_raw.cut(dovetail).cut(tunnel)
+    two_base = base_raw.cut(dovetail).cut(btn_cut)
     for cut in recesses:
         two_base = two_base.cut(cut)
 
-    ctrl, ctrl_port = controller_meshes(z_ctrl0, z_ctrl1)
-    pi, pi_power, pi_hdmi, pi_usb = pi_meshes(z_pi0, z_pi1)
+    ctrl, ctrl_plugs = controller_meshes()
+    pi, pi_power, pi_hdmi, pi_audio, pi_usb = pi_meshes(z_pi0, z_pi1)
+    keys = world_box(btn_x0 + 2.4, btn_x1 - 2.4, BASE_T - 4.2, BASE_T - 1.4,
+                     btn_z0 + 2.6, btn_z1 - 2.6)
     boards = {
-        "ctrl": ctrl, "ctrl_port": ctrl_port, "pi": pi,
-        "pi_port": pi_power, "pi_port_2": pi_hdmi, "pi_port_3": pi_usb,
+        "ctrl": ctrl, "pi": pi, "keys": keys,
+        "pi_power": pi_power, "pi_hdmi": pi_hdmi, "pi_audio": pi_audio, "pi_usb": pi_usb,
     }
+    boards.update(ctrl_plugs)
     layout = {
-        "z_root": z_root, "z_ctrl0": z_ctrl0, "z_ctrl1": z_ctrl1,
-        "z_pi0": z_pi0, "z_pi1": z_pi1, "z_heel": z_heel, "z_lip": z_lip,
-        "zc": zc,
+        "z_root": z_root, "z_pi0": z_pi0, "z_pi1": z_pi1,
+        "z_heel": z_heel, "z_lip": z_lip, "zc": zc,
+        "btn_z0": btn_z0, "btn_z1": btn_z1, "btn_x0": btn_x0, "btn_x1": btn_x1,
     }
     return one, two_cradle, two_base, boards, layout
 
@@ -344,14 +395,16 @@ def _check(one, cradle, base, layout):
     _expect(_inside(one, (hook_x, top_y, top_z)), "top hook missing")
     bot_y, bot_z = ut_yz(-1.0, 1.0)
     _expect(_inside(one, (0, bot_y, bot_z)), "bottom ledge missing")
-    pcx = X_IN0 + (CTRL_X + CLEAR) / 2
-    pcz = (layout["z_ctrl0"] + layout["z_ctrl1"]) / 2
-    _expect(not _inside(one, (pcx, BASE_T + 5, pcz)), "controller pocket is filled")
-    _expect(_inside(one, (pcx, BASE_T - RECESS - 0.5, pcz)), "pocket floor missing")
-    _expect(_inside(one, (X_IN0 + RIM / 2, BASE_T - 0.4, pcz)), "pcb rim missing")
-    _expect(not _inside(one, (0, BASE_T + 6, layout["z_root"] + 4)), "ribbon tunnel missing")
-    _expect(not _inside(one, (X_IN0 - RIGHT_LIP / 2, BASE_T + RIGHT_H + 2, pcz)),
-            "power side wall is too tall")
+    cy, cz = ut_yz(CTRL_U0 + 50.0, T_PLATE1 + 3.5)
+    _expect(not _inside(one, (X_IN0 + 24.0, cy, cz)), "controller channel is filled")
+    ly, lz = ut_yz(CTRL_U0 - 2.0, T_PLATE1 + 6.0)
+    _expect(_inside(one, (X_IN0 + 20.0, ly, lz)), "controller ledge missing")
+    sy, sz = ut_yz(CTRL_U0 + 50.0, (T_PLATE0 + T_PLATE1) / 2)
+    _expect(not _inside(one, (X_IN0 + 22.0, sy, sz)), "ribbon slot missing")
+    bcx = (layout["btn_x0"] + layout["btn_x1"]) / 2
+    bcz = (layout["btn_z0"] + layout["btn_z1"]) / 2
+    _expect(not _inside(one, (bcx, BASE_T - 2.0, bcz)), "button slot is filled")
+    _expect(_inside(one, (bcx, BASE_T - 7.0, bcz)), "button slot floor missing")
     pix = X_IN0 + (PI_X + CLEAR) / 2
     _expect(not _inside(one, (pix, BASE_T + RIGHT_H + 2, layout["z_pi1"] + WALL / 2)),
             "pi usb wall is too tall")
@@ -372,14 +425,16 @@ def _check(one, cradle, base, layout):
         print(f"open {angle:4d} deg   {hit:8.1f} mm3")
     _expect(_hit(swing(-20, 1.4), one) < 5.0, "hooks block the tilt-in")
 
-    one_bed = lay_base_down(one)
+    # On its side, the spine ledge is part of the layer. Upright, that ledge
+    # would be a shelf and would need supports.
+    one_bed = lay_cradle(one)
     cradle_bed = lay_cradle(cradle)
     base_bed = lay_base_down(base)
     ob, cb, bb = _report("one on bed", one_bed), _report("cradle on bed", cradle_bed), _report("base on bed", base_bed)
     _expect(ob.xlen < 256 and ob.ylen < 256, "one piece misses the plate")
     _expect(cb.xlen < 256 and cb.ylen < 256, "cradle misses the plate")
     _expect(bb.xlen < 256 and bb.ylen < 256, "base misses the plate")
-    _expect(abs(ob.zlen - one.val().BoundingBox().ylen) < 1, "one piece not standing on its floor")
+    _expect(abs(ob.zlen - one.val().BoundingBox().xlen) < 1.5, "one piece not on its side")
     return one_bed, cradle_bed, base_bed
 
 
@@ -393,6 +448,10 @@ def write_outputs():
     print(f"stand width {W:.1f}   panel {PW:.1f} x {PH:.1f} x {PT:.1f}")
     print("layout " + "  ".join(f"{k}={v:.1f}" for k, v in layout.items()))
     one_bed, cradle_bed, base_bed = _check(one, cradle, base, layout)
+    for key, solid in boards.items():
+        hit = _hit(solid, one)
+        print(f"{key:12} x stand {hit:8.2f} mm3")
+        _expect(hit < 1.0, f"{key} intersects the stand")
 
     prints = {"one_stand": one_bed, "two_cradle": cradle_bed, "two_base": base_bed}
     for name, solid in prints.items():
